@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grote
 main{max-width:520px;margin:0 auto;padding:24px 18px 48px}
 h1{font-size:2.2rem;font-weight:800;line-height:1.1;margin:8px 0 6px}
 p.sub{color:var(--muted);margin:0 0 22px}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px}
+.card{position:relative;padding:20px 18px;border:6px solid transparent;border-radius:20px;background:linear-gradient(var(--card),var(--card)) padding-box,repeating-linear-gradient(45deg,#d6213a 0 12px,#fff 12px 24px) border-box}
 .row{display:flex;gap:10px}
 input{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -30,7 +30,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 18p
 button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px;min-height:36px}
-.chip{display:flex;align-items:center;gap:6px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px}
+.chip{display:flex;align-items:center;gap:6px;background:#1f7a4a;color:#fff;border:2px solid #f5c542;border-radius:999px;padding:6px 8px 6px 14px}
 .chip button{padding:0;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--ink);line-height:1}
 .hint{color:var(--muted);font-size:.92rem;margin:10px 0 0}
 .go{width:100%;margin-top:16px;font-size:1.05rem;padding:14px}
@@ -48,12 +48,39 @@ canvas{width:100%;height:100%;display:block}
 .top{display:flex;justify-content:space-between;align-items:center}
 .lr{display:flex;gap:8px;align-items:center;margin:10px 0}.lr b{min-width:72px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.go.ghost{margin-top:10px}
+select{font:inherit;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.vopen{margin-top:16px}.vopen summary{cursor:pointer;font-weight:600}
+.fr{padding:8px 0;border-top:1.5px solid var(--line)}.fr .lr{margin:6px 0}
+
+.chip button{background:#fff;color:#12301f}
+.chip span::before{content:"\1F384  "}
+#setup,#links{margin-top:34px}
+#setup::before,#links::before{content:"\1F380";position:absolute;top:-34px;left:50%;transform:translateX(-50%);font-size:2.3rem;line-height:1}
+#startBtn{background:#1f7a4a}
+body.locked{overflow:hidden}
+#intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 30%,#1f6b43,#0b2418);color:#fff;transition:opacity .7s,transform .7s}
+#intro.open{opacity:0;transform:scale(1.15);pointer-events:none}
+#intro>*:not(.snow){position:relative;z-index:1}
+#intro h2{font-size:clamp(2.4rem,9vw,4rem);margin:0;font-weight:800;line-height:1.05}
+#intro p{margin:0 0 14px;opacity:.9;max-width:30ch}
+.giftbig{font-size:clamp(5rem,26vw,9rem);line-height:1;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-14px) rotate(-4deg)}}
+#intro button{font-size:1.1rem;padding:14px 26px;background:#d6213a;color:#fff}
+#musicBtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:6;width:44px;height:44px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--card);color:var(--ink);border:2px solid #d6213a}
+@media (prefers-reduced-motion:reduce){.giftbig{animation:none}#intro{transition:none}}
 </style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="Welcome to Gift-O-Spin">
+  <div class="giftbig" aria-hidden="true">🎁</div>
+  <h2>Merry Christmas!</h2>
+  <p>Welcome to Gift-O-Spin. Spin the wheel and find your secret gift buddy.</p>
+  <button id="openBtn" type="button">Tap to unwrap 🎄</button>
+</div>
+<button id="musicBtn" class="hidden" type="button" aria-pressed="true" aria-label="Turn music on or off">🔊</button>
 <main>
 <h1>🎄 Gift-O-Spin</h1>
-<p class="sub">Let's relive the school days of SECRET SANTA guysss🎅🏻🎅🏻🎅🏻</p>
+<p class="sub">Happy holidays! Add your friends and let the wheel decide who gifts whom. Ho ho ho! 🎅</p>
 
 <section id="setup" class="card">
   <div class="row">
@@ -62,14 +89,23 @@ button.go.ghost{margin-top:10px}
   </div>
   <div class="chips" id="chips"></div>
   <p class="hint" id="count">Add at least 3 friends, including you if you’re joining.</p>
+  <label class="hint" style="display:block;margin-top:14px">Are you playing too? <select id="meSel" aria-label="Which friend are you?"><option value="">No, I’m only organising</option></select></label>
   <button id="startBtn" class="go" type="button" disabled>Start the draw (everyone together)</button>
   <button id="linksBtn" class="go ghost" type="button" disabled>Can’t meet? Make private links</button>
+  <details class="vopen"><summary>Open a saved vault</summary>
+    <p class="hint">This shows every match, so use it only to recover a lost link.</p>
+    <div class="row"><input id="vCode" type="text" placeholder="Vault code" aria-label="Vault code"></div>
+    <div class="row" style="margin-top:8px"><input id="vPass" type="text" placeholder="Vault password" maxlength="12" autocomplete="off" aria-label="Vault password"><button id="vOpen" type="button">Open</button></div>
+    <p class="hint" id="vMsg" aria-live="polite"></p>
+    <div id="vResult"></div>
+  </details>
 </section>
 
 <section id="links" class="hidden card">
   <strong>Send each friend their own link</strong>
-  <p class="hint">Each link reveals only that friend’s match. Copy and send it without opening it. If you’re joining, open your own link only.</p>
+  <p class="hint">Send each friend their own link. Don’t open other people’s links. Press Make links only once per draw. The vault keeps every match locked, so you can recover a lost link later. Save the vault code and password somewhere safe, like your Notes.</p>
   <div class="row" style="margin-top:10px"><input id="baseIn" type="text" value="" aria-label="Page link"></div>
+  <div id="vaultBox" class="fr"></div>
   <div id="linkList"></div>
   <button id="backBtn" class="go ghost" type="button">Back</button>
 </section>
@@ -115,6 +151,10 @@ button.go.ghost{margin-top:10px}
     });
     $('count').textContent = names.length ? names.length+' friends added'+(names.length<3?' — add at least 3.':'.') : 'Add at least 3 friends, including you if you’re joining.';
     $('startBtn').disabled = names.length<3; $('linksBtn').disabled = names.length<3;
+    var sel=$('meSel'), cur=sel.value; sel.innerHTML='';
+    var o0=document.createElement('option'); o0.value=''; o0.textContent='No, I’m only organising'; sel.appendChild(o0);
+    names.forEach(function(n){var op=document.createElement('option'); op.value=n; op.textContent='Yes, I’m '+n; sel.appendChild(op)});
+    sel.value=names.indexOf(cur)>-1?cur:'';
   }
   function addName(){
     var v=$('nameIn').value.trim();
@@ -125,38 +165,156 @@ button.go.ghost{margin-top:10px}
     }
     names.push(v); $('nameIn').value=''; renderChips(); $('nameIn').focus();
   }
-  function enc(o){var b=new TextEncoder().encode(JSON.stringify(o));return 'g'+Array.from(b).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-  function dec(h){try{if(!h||h[0]!=='g')return null;var s=h.slice(1),a=[];for(var i=0;i<s.length;i+=2)a.push(parseInt(s.substr(i,2),16));return JSON.parse(new TextDecoder().decode(new Uint8Array(a)))}catch(e){return null}}
+  var ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  function genPass(){var a=new Uint8Array(6);crypto.getRandomValues(a);return Array.from(a).map(function(x){return ALPH[x%ALPH.length]}).join('')}
+  function toHex(u){return Array.from(u).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+  function fromHex(h){var a=[];for(var i=0;i<h.length;i+=2)a.push(parseInt(h.substr(i,2),16));return new Uint8Array(a)}
+  async function deriveKey(pass,salt){
+    var m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function encrypt(obj,pass){
+    var salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+    var k=await deriveKey(pass,salt);
+    var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(obj))));
+    var all=new Uint8Array(28+ct.length); all.set(salt,0); all.set(iv,16); all.set(ct,28);
+    return 'e'+toHex(all);
+  }
+  async function decrypt(h,pass){
+    var all=fromHex(h.slice(1)), k=await deriveKey(pass,all.slice(0,16));
+    var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(16,28)},k,all.slice(28));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  function copyTxt(txt,btn,el){
+    el.select();
+    try{navigator.clipboard.writeText(txt).then(function(){btn.textContent='Copied'},function(){btn.textContent='Copy it'})}catch(e){btn.textContent='Copy it'}
+  }
   var linkRefs=[];
   function baseUrl(){return $('baseIn').value.trim().split('#')[0]}
   function fillLinks(){linkRefs.forEach(function(r){r.i.value=baseUrl()+'#'+r.t})}
   if(/^https?:/.test(location.href)){$('baseIn').value=location.href.split('#')[0]}
   $('baseIn').addEventListener('input',fillLinks);
-  $('linksBtn').onclick=function(){
+  function addRow(box,label,val,btnText){
+    var r=document.createElement('div'); r.className='lr';
+    var b=document.createElement('b'); b.textContent=label;
+    var i=document.createElement('input'); i.readOnly=true; i.value=val; i.setAttribute('aria-label',label);
+    var c=document.createElement('button'); c.type='button'; c.textContent=btnText;
+    c.onclick=function(){copyTxt(i.value,c,i)};
+    r.appendChild(b); r.appendChild(i); r.appendChild(c); box.appendChild(r);
+    return i;
+  }
+  function encL(o){return 'g'+toHex(new TextEncoder().encode(JSON.stringify(o)))}
+  function decL(h){try{if(!h||h[0]!=='g')return null;return JSON.parse(new TextDecoder().decode(fromHex(h.slice(1))))}catch(e){return null}}
+  $('linksBtn').onclick=async function(){
+    $('linksBtn').disabled=true;
     makeAssignments(); linkRefs=[];
     var L=$('linkList'); L.innerHTML='';
-    names.forEach(function(n){
-      var r=document.createElement('div'); r.className='lr';
-      var b=document.createElement('b'); b.textContent=n;
-      var i=document.createElement('input'); i.readOnly=true; i.setAttribute('aria-label','Link for '+n);
-      var c=document.createElement('button'); c.type='button'; c.textContent='Copy';
-      c.onclick=function(){i.select();try{navigator.clipboard.writeText(i.value).then(function(){c.textContent='Copied'},function(){c.textContent='Copy it'})}catch(e){c.textContent='Copy it'}};
-      r.appendChild(b); r.appendChild(i); r.appendChild(c); L.appendChild(r);
-      linkRefs.push({i:i,t:enc([n,assign[n],names])});
+    var me=$('meSel').value;
+    var order=me?[me].concat(names.filter(function(x){return x!==me})):names;
+    order.forEach(function(n){
+      var f=document.createElement('div'); f.className='fr';
+      var i=addRow(f,n===me?n+' (you)':n,'','Copy link'); L.appendChild(f);
+      if(n===me){var ob=document.createElement('button');ob.type='button';ob.textContent='Open mine';ob.onclick=function(){try{window.open(i.value,'_blank','noopener')}catch(e){}};i.parentNode.appendChild(ob)}
+      linkRefs.push({i:i,t:encL([n,assign[n],names])});
     });
+    var V=$('vaultBox'); V.innerHTML='';
+    if(me){
+      var note=document.createElement('p'); note.className='hint';
+      note.textContent='No vault was saved, so nobody can peek at the matches, you included. If a link gets lost, redo the draw and resend every link.';
+      V.appendChild(note);
+    }else{
+      var pw=genPass()+genPass().slice(0,2);
+      var vault=await encrypt({m:names.map(function(n){return [n,assign[n]]})},pw);
+      addRow(V,'Vault password',pw,'Copy');
+      addRow(V,'Vault code',vault,'Copy');
+    }
     fillLinks(); assign={};
+    $('linksBtn').disabled=false;
     $('setup').classList.add('hidden'); $('links').classList.remove('hidden');
   };
   $('backBtn').onclick=function(){$('links').classList.add('hidden');$('setup').classList.remove('hidden')};
-  var P=dec(location.hash.slice(1));
-  if(P&&P.length===3&&typeof P[0]==='string'&&Array.isArray(P[2])&&P[2].indexOf(P[1])>-1&&P[2].indexOf(P[0])>-1){
+
+  $('vOpen').onclick=async function(){
+    var R=$('vResult'); R.innerHTML=''; $('vMsg').textContent='';
+    try{
+      var d=await decrypt($('vCode').value.trim(),$('vPass').value.trim().toUpperCase());
+      var all=d.m.map(function(p){return p[0]});
+      d.m.forEach(function(p){
+        var f=document.createElement('div'); f.className='fr';
+        var t=document.createElement('div'); t.textContent=p[0]+' \u2192 '+p[1]; f.appendChild(t);
+        addRow(f,'Link',baseUrl()+'#'+encL([p[0],p[1],all]),'Copy link');
+        R.appendChild(f);
+      });
+    }catch(e){$('vMsg').textContent='The vault code and password don\u2019t match. Check both and try again.'}
+  };
+
+  function openReveal(P){
     names=P[2]; giver=P[0]; assign={}; assign[giver]=P[1];
     others=names.filter(function(n){return n!==giver});
     $('setup').classList.add('hidden'); $('draw').classList.remove('hidden');
     $('who').parentNode.classList.add('hidden'); $('hideBtn').classList.add('hidden');
-    document.querySelector('.sub').textContent='Hi '+giver+'! Spin the wheel to find out who you’re gifting to. Keep it secret.';
+    document.querySelector('.sub').textContent='Hi '+giver+'! Spin the wheel to find out who you\u2019re gifting to. Keep it secret.';
     $('spinBtn').disabled=false; $('spinBtn').textContent='Spin the wheel'; drawWheel();
   }
+  var P=decL(location.hash.slice(1));
+  if(P&&P.length===3&&typeof P[0]==='string'&&Array.isArray(P[2])&&P[2].indexOf(P[1])>-1&&P[2].indexOf(P[0])>-1) openReveal(P);
+  var AC=null, master=null, musicOn=true, started=false;
+  var NOTE={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.0};
+  var A=[['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],['E4',1],['G4',1],['C4',1.5],['D4',.5],['E4',4]];
+  var B=[['F4',1],['F4',1],['F4',1.5],['F4',.5],['F4',1],['E4',1],['E4',1],['E4',.5],['E4',.5],['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]];
+  var C=[['F4',1],['F4',1],['F4',1.5],['F4',.5],['F4',1],['E4',1],['E4',1],['E4',.5],['E4',.5],['G4',1],['G4',1],['F4',1],['D4',1],['C4',4]];
+  var TUNE=A.concat(B,A,C), SPB=0.38, VOL=0.22, noiseBuf=null;
+  function ensureAC(){
+    if(AC) return true;
+    var Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return false;
+    AC=new Ctx(); master=AC.createGain(); master.gain.value=musicOn?VOL:0; master.connect(AC.destination);
+    noiseBuf=AC.createBuffer(1,AC.sampleRate*0.06,AC.sampleRate);
+    var d=noiseBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    return true;
+  }
+  function bell(t,f,dur){
+    var g=AC.createGain(); g.connect(master);
+    [[2,1],[4,.25],[5.4,.12]].forEach(function(h){
+      var o=AC.createOscillator(); o.type='sine'; o.frequency.value=f*h[0];
+      var hg=AC.createGain(); hg.gain.value=h[1]; o.connect(hg); hg.connect(g);
+      o.start(t); o.stop(t+dur+0.7);
+    });
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.6);
+  }
+  function shake(t){
+    var src=AC.createBufferSource(); src.buffer=noiseBuf;
+    var hp=AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=6000;
+    var g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.08,t+0.005); g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+    src.connect(hp); hp.connect(g); g.connect(master); src.start(t);
+  }
+  function playLoop(){
+    var t=AC.currentTime+0.1, beats=0;
+    TUNE.forEach(function(n){bell(t+beats*SPB,NOTE[n[0]],n[1]*SPB); beats+=n[1]});
+    for(var b=0;b<beats;b++) shake(t+b*SPB);
+    setTimeout(playLoop,(beats+1)*SPB*1000);
+  }
+  function begin(){ if(started) return; started=true; playLoop(); }
+  function tryStart(){
+    if(started||!ensureAC()) return;
+    if(AC.state==='running'){begin();return}
+    AC.resume().then(function(){ if(AC.state==='running') begin() }).catch(function(){});
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,tryStart,{passive:true})});
+  tryStart();
+  $('musicBtn').onclick=function(){
+    musicOn=!musicOn; ensureAC(); master.gain.setTargetAtTime(musicOn?VOL:0,AC.currentTime,0.05);
+    this.textContent=musicOn?'\uD83D\uDD0A':'\uD83D\uDD07'; this.setAttribute('aria-pressed',String(musicOn));
+    if(musicOn) tryStart();
+  };
+  var intro=$('intro'), appEl=document.querySelector('main');
+  document.body.classList.add('locked'); appEl.inert=true; makeSnow(intro);
+  $('openBtn').onclick=function(){
+    tryStart();
+    intro.classList.add('open'); appEl.inert=false;
+    document.body.classList.remove('locked'); $('musicBtn').classList.remove('hidden');
+    setTimeout(function(){intro.style.display='none'},800);
+  };
   $('addBtn').onclick=addName;
   $('nameIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addName()}});
 
@@ -239,7 +397,8 @@ button.go.ghost{margin-top:10px}
     }
     requestAnimationFrame(step);
   };
-  (function(){var s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(var i=0;i<22;i++){var f=document.createElement('span');f.textContent='❄';f.style.left=(Math.random()*100)+'%';f.style.fontSize=(10+Math.random()*14)+'px';f.style.animationDuration=(9+Math.random()*10)+'s';f.style.animationDelay=(-Math.random()*15)+'s';s.appendChild(f)}document.body.appendChild(s)})();
+  function makeSnow(parent){var s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(var i=0;i<22;i++){var f=document.createElement('span');f.textContent='❄';f.style.left=(Math.random()*100)+'%';f.style.fontSize=(10+Math.random()*14)+'px';f.style.animationDuration=(9+Math.random()*10)+'s';f.style.animationDelay=(-Math.random()*15)+'s';s.appendChild(f)}parent.appendChild(s)}
+  makeSnow(document.body);
   function burst(){var e=['🎉','🎁','⭐','🎄','✨'];for(var i=0;i<26;i++){var p=document.createElement('span');p.className='pop';p.textContent=e[i%e.length];p.style.left=(Math.random()*100)+'%';p.style.fontSize=(16+Math.random()*16)+'px';p.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(p);(function(x){setTimeout(function(){x.remove()},3400)})(p)}}
   function finish(target){
     spinning=false;
