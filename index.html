@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gift-O-Spin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1faf4;--ink:#12301f;--card:#fff;--line:#c9e4d3;--accent:#d6213a;--on-accent:#fff;--muted:#4f6b5a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2a1c;--ink:#f4fff7;--card:#173a28;--line:#2c5a40;--muted:#9dc4ab}}
+:root[data-theme="dark"]{--bg:#0f2a1c;--ink:#f4fff7;--card:#173a28;--line:#2c5a40;--muted:#9dc4ab}
+main{position:relative;z-index:1}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow span{position:absolute;top:-24px;color:#8fb8e8;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+.pop{position:fixed;top:-24px;pointer-events:none;z-index:5;animation:fall 2.6s ease-in forwards}
+@media (prefers-reduced-motion:reduce){.snow,.pop{display:none}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:2.2rem;font-weight:800;line-height:1.1;margin:8px 0 6px}
+p.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px}
+.row{display:flex;gap:10px}
+input{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 18px;background:var(--accent);color:var(--on-accent);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px;min-height:36px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px}
+.chip button{padding:0;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--ink);line-height:1}
+.hint{color:var(--muted);font-size:.92rem;margin:10px 0 0}
+.go{width:100%;margin-top:16px;font-size:1.05rem;padding:14px}
+.hidden{display:none}
+.wheelwrap{position:relative;width:100%;max-width:420px;margin:18px auto 8px;aspect-ratio:1}
+canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid var(--ink);z-index:2}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.who button{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.who button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.result{text-align:center;padding:22px 16px}
+.result strong{display:block;font-size:2.1rem;font-weight:800;color:var(--accent);margin:6px 0 14px}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:14px 0 0}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.top{display:flex;justify-content:space-between;align-items:center}
+.lr{display:flex;gap:8px;align-items:center;margin:10px 0}.lr b{min-width:72px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.go.ghost{margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎄 Gift-O-Spin</h1>
+<p class="sub">Let's relive the school days of SECRET SANTA guysss🎅🏻🎅🏻🎅🏻</p>
+
+<section id="setup" class="card">
+  <div class="row">
+    <input id="nameIn" type="text" placeholder="Friend’s name" maxlength="20" autocomplete="off" aria-label="Friend’s name">
+    <button id="addBtn" type="button">Add</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <p class="hint" id="count">Add at least 3 friends, including you if you’re joining.</p>
+  <button id="startBtn" class="go" type="button" disabled>Start the draw (everyone together)</button>
+  <button id="linksBtn" class="go ghost" type="button" disabled>Can’t meet? Make private links</button>
+</section>
+
+<section id="links" class="hidden card">
+  <strong>Send each friend their own link</strong>
+  <p class="hint">Each link reveals only that friend’s match. Copy and send it without opening it. If you’re joining, open your own link only.</p>
+  <div class="row" style="margin-top:10px"><input id="baseIn" type="text" value="" aria-label="Page link"></div>
+  <div id="linkList"></div>
+  <button id="backBtn" class="go ghost" type="button">Back</button>
+</section>
+
+<section id="draw" class="hidden">
+  <div class="card">
+    <div class="top"><strong>Who’s spinning?</strong><button id="resetBtn" class="ghost" type="button">Start over</button></div>
+    <div class="who" id="who"></div>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="hint" id="progTxt"></p>
+  </div>
+  <div class="wheelwrap" id="wheelwrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="420" height="420" aria-label="Spin wheel"></canvas>
+  </div>
+  <button id="spinBtn" class="go" type="button" disabled>Pick your name above, then spin</button>
+  <div id="result" class="card result hidden" aria-live="polite">
+    <div id="rTop"></div>
+    <strong id="rName"></strong>
+    <button id="hideBtn" type="button">Hide and pass the phone</button>
+  </div>
+  <div id="finished" class="card result hidden">
+    <strong>🎉 Everyone has spun!</strong>
+    <div>Keep your name a secret and bring the gift on sharing day.</div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+  var names=[], assign={}, done={}, giver=null, rot=0, spinning=false, others=[];
+  var $=function(id){return document.getElementById(id)};
+  var COLORS=['#ff7a8a','#ffd56b','#7bd9a0','#f8f8f8','#ffa9b4','#b4ecc9'];
+
+  function renderChips(){
+    var c=$('chips'); c.innerHTML='';
+    names.forEach(function(n,i){
+      var d=document.createElement('div'); d.className='chip';
+      var s=document.createElement('span'); s.textContent=n;
+      var b=document.createElement('button'); b.type='button'; b.textContent='×'; b.setAttribute('aria-label','Remove '+n);
+      b.onclick=function(){names.splice(i,1);renderChips()};
+      d.appendChild(s); d.appendChild(b); c.appendChild(d);
+    });
+    $('count').textContent = names.length ? names.length+' friends added'+(names.length<3?' — add at least 3.':'.') : 'Add at least 3 friends, including you if you’re joining.';
+    $('startBtn').disabled = names.length<3; $('linksBtn').disabled = names.length<3;
+  }
+  function addName(){
+    var v=$('nameIn').value.trim();
+    if(!v) return;
+    if(names.some(function(n){return n.toLowerCase()===v.toLowerCase()})){
+      $('count').textContent='“'+v+'” is already on the list. Use a different name or add a surname.';
+      return;
+    }
+    names.push(v); $('nameIn').value=''; renderChips(); $('nameIn').focus();
+  }
+  function enc(o){var b=new TextEncoder().encode(JSON.stringify(o));return 'g'+Array.from(b).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+  function dec(h){try{if(!h||h[0]!=='g')return null;var s=h.slice(1),a=[];for(var i=0;i<s.length;i+=2)a.push(parseInt(s.substr(i,2),16));return JSON.parse(new TextDecoder().decode(new Uint8Array(a)))}catch(e){return null}}
+  var linkRefs=[];
+  function baseUrl(){return $('baseIn').value.trim().split('#')[0]}
+  function fillLinks(){linkRefs.forEach(function(r){r.i.value=baseUrl()+'#'+r.t})}
+  if(/^https?:/.test(location.href)){$('baseIn').value=location.href.split('#')[0]}
+  $('baseIn').addEventListener('input',fillLinks);
+  $('linksBtn').onclick=function(){
+    makeAssignments(); linkRefs=[];
+    var L=$('linkList'); L.innerHTML='';
+    names.forEach(function(n){
+      var r=document.createElement('div'); r.className='lr';
+      var b=document.createElement('b'); b.textContent=n;
+      var i=document.createElement('input'); i.readOnly=true; i.setAttribute('aria-label','Link for '+n);
+      var c=document.createElement('button'); c.type='button'; c.textContent='Copy';
+      c.onclick=function(){i.select();try{navigator.clipboard.writeText(i.value).then(function(){c.textContent='Copied'},function(){c.textContent='Copy it'})}catch(e){c.textContent='Copy it'}};
+      r.appendChild(b); r.appendChild(i); r.appendChild(c); L.appendChild(r);
+      linkRefs.push({i:i,t:enc([n,assign[n],names])});
+    });
+    fillLinks(); assign={};
+    $('setup').classList.add('hidden'); $('links').classList.remove('hidden');
+  };
+  $('backBtn').onclick=function(){$('links').classList.add('hidden');$('setup').classList.remove('hidden')};
+  var P=dec(location.hash.slice(1));
+  if(P&&P.length===3&&typeof P[0]==='string'&&Array.isArray(P[2])&&P[2].indexOf(P[1])>-1&&P[2].indexOf(P[0])>-1){
+    names=P[2]; giver=P[0]; assign={}; assign[giver]=P[1];
+    others=names.filter(function(n){return n!==giver});
+    $('setup').classList.add('hidden'); $('draw').classList.remove('hidden');
+    $('who').parentNode.classList.add('hidden'); $('hideBtn').classList.add('hidden');
+    document.querySelector('.sub').textContent='Hi '+giver+'! Spin the wheel to find out who you’re gifting to. Keep it secret.';
+    $('spinBtn').disabled=false; $('spinBtn').textContent='Spin the wheel'; drawWheel();
+  }
+  $('addBtn').onclick=addName;
+  $('nameIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addName()}});
+
+  function makeAssignments(){
+    var o=names.slice();
+    for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=o[i];o[i]=o[j];o[j]=t}
+    assign={}; for(var k=0;k<o.length;k++) assign[o[k]]=o[(k+1)%o.length];
+  }
+  $('startBtn').onclick=function(){
+    makeAssignments(); done={}; giver=null; rot=0;
+    $('setup').classList.add('hidden'); $('draw').classList.remove('hidden');
+    refresh();
+  };
+  $('resetBtn').onclick=function(){
+    if(spinning) return;
+    assign={}; done={}; giver=null;
+    $('draw').classList.add('hidden'); $('setup').classList.remove('hidden');
+  };
+
+  function remaining(){return names.filter(function(n){return !done[n]})}
+  function refresh(){
+    var w=$('who'); w.innerHTML='';
+    var rem=remaining();
+    rem.forEach(function(n){
+      var b=document.createElement('button'); b.type='button'; b.textContent=n;
+      b.setAttribute('aria-pressed', n===giver?'true':'false');
+      b.onclick=function(){ if(spinning||!$('result').classList.contains('hidden')) return; giver=n; refresh(); };
+      w.appendChild(b);
+    });
+    var d=names.length-rem.length;
+    $('prog').style.width=(d/names.length*100)+'%';
+    $('progTxt').textContent=d+' of '+names.length+' have spun.';
+    var all = rem.length===0;
+    $('finished').classList.toggle('hidden',!all);
+    $('wheelwrap').classList.toggle('hidden',all);
+    $('spinBtn').classList.toggle('hidden',all);
+    others = giver? names.filter(function(n){return n!==giver}) : names.slice();
+    $('spinBtn').disabled = !giver || spinning;
+    $('spinBtn').textContent = giver ? (giver+', spin the wheel') : 'Pick your name above, then spin';
+    drawWheel();
+  }
+
+  function drawWheel(){
+    var cv=$('wheel'), dpr=window.devicePixelRatio||1, size=cv.clientWidth||420;
+    if(cv.width!==Math.round(size*dpr)){cv.width=cv.height=Math.round(size*dpr)}
+    var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,size,size);
+    var R=size/2-4, cx=size/2, cy=size/2, n=others.length, seg=2*Math.PI/n;
+    var ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#1b1f3b';
+    for(var i=0;i<n;i++){
+      var a0=rot+i*seg, a1=a0+seg;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
+      ctx.fillStyle=COLORS[i%COLORS.length]; ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.stroke();
+      ctx.save(); ctx.translate(cx,cy); ctx.rotate(a0+seg/2);
+      ctx.fillStyle='#12301f'; ctx.font='700 '+Math.max(11,Math.min(20,size/(n+8)*1.6))+'px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.textAlign='right'; ctx.textBaseline='middle';
+      var t=others[i]; if(t.length>12) t=t.slice(0,11)+'…';
+      ctx.fillText(t,R-14,0); ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.09,0,2*Math.PI); ctx.fillStyle=ink; ctx.fill();
+  }
+  window.addEventListener('resize',drawWheel);
+
+  $('spinBtn').onclick=function(){
+    if(!giver||spinning) return;
+    spinning=true; $('spinBtn').disabled=true;
+    var target=assign[giver], k=others.indexOf(target), n=others.length, seg=2*Math.PI/n;
+    var jitter=(Math.random()-.5)*seg*0.7;
+    var final=-Math.PI/2-(k+0.5)*seg+jitter;
+    var TAU=2*Math.PI;
+    var delta=(((final-rot)%TAU)+TAU)%TAU+TAU*(5+Math.floor(Math.random()*3));
+    var start=rot, dur=4200, t0=null;
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce) dur=600;
+    function step(ts){
+      if(t0===null) t0=ts;
+      var p=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-p,4);
+      rot=start+delta*e; drawWheel();
+      if(p<1) requestAnimationFrame(step); else finish(target);
+    }
+    requestAnimationFrame(step);
+  };
+  (function(){var s=document.createElement('div');s.className='snow';s.setAttribute('aria-hidden','true');for(var i=0;i<22;i++){var f=document.createElement('span');f.textContent='❄';f.style.left=(Math.random()*100)+'%';f.style.fontSize=(10+Math.random()*14)+'px';f.style.animationDuration=(9+Math.random()*10)+'s';f.style.animationDelay=(-Math.random()*15)+'s';s.appendChild(f)}document.body.appendChild(s)})();
+  function burst(){var e=['🎉','🎁','⭐','🎄','✨'];for(var i=0;i<26;i++){var p=document.createElement('span');p.className='pop';p.textContent=e[i%e.length];p.style.left=(Math.random()*100)+'%';p.style.fontSize=(16+Math.random()*16)+'px';p.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(p);(function(x){setTimeout(function(){x.remove()},3400)})(p)}}
+  function finish(target){
+    spinning=false;
+    done[giver]=true;
+    $('rTop').textContent=giver+', you’re gifting to';
+    $('rName').textContent=target+' 🎁'; burst();
+    $('result').classList.remove('hidden');
+    $('spinBtn').classList.add('hidden');
+    $('who').querySelectorAll('button').forEach(function(b){b.disabled=true});
+  }
+  $('hideBtn').onclick=function(){
+    $('result').classList.add('hidden'); $('rName').textContent='';
+    giver=null; rot=0; $('spinBtn').classList.remove('hidden');
+    refresh();
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  renderChips();
+})();
+</script>
+</body>
+</html>
